@@ -59,6 +59,7 @@ import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
 import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
 import type { Theme } from '@/types';
+import { IconSidebarMcpGateway } from '@/features/mcpGateway/McpGatewayIcon';
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
@@ -665,6 +666,12 @@ export function MainLayout() {
           labelKey: 'nav.routing',
           metaKey: 'nav_meta.routing',
           icon: sidebarIcons.routing,
+        },
+        {
+          path: '/mcp-gateway',
+          labelKey: 'nav.mcp_gateway',
+          metaKey: 'nav_meta.mcp_gateway',
+          icon: <IconSidebarMcpGateway size={18} />,
         },
         ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
       ],

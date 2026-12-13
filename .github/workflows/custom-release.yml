@@ -1,0 +1,86 @@
+name: Build and release custom Management Center
+
+# Every push to patched publishes management.html as the latest GitHub release
+# of this fork. BierDav/CLIProxyAPI downloads the panel from there.
+on:
+  push:
+    branches: [patched]
+  workflow_dispatch:
+
+concurrency:
+  group: custom-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: ver
+        name: Pick the release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The upstream commit this build contains, and the newest upstream
+          # release tag in its history (fork-kit merges upstream main).
+          upstream=https://github.com/router-for-me/Cli-Proxy-API-Management-Center.git
+          git fetch --quiet --no-tags "$upstream" main
+          upstream_revision="$(git merge-base HEAD FETCH_HEAD)"
+          git fetch --quiet --no-tags "$upstream" '+refs/tags/v*:refs/tags/v*'
+          upstream_tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$upstream_revision")"
+          base_ver="${upstream_tag#v}"
+          max_n=0
+          while IFS= read -r tag; do
+            n="${tag##*-custom.}"
+            if [[ "$n" =~ ^[0-9]+$ ]] && (( n > max_n )); then
+              max_n="$n"
+            fi
+          done < <(git tag -l "${base_ver}-custom.*")
+          # No "v" prefix: upstream's release.yml publishes on v* tags.
+          echo "release_tag=${base_ver}-custom.$((max_n + 1))" >> "$GITHUB_OUTPUT"
+          echo "upstream_revision=${upstream_revision}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build all-in-one HTML
+        run: bun run build
+        env:
+          VERSION: ${{ steps.ver.outputs.release_tag }}
+
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.ver.outputs.release_tag }}
+          UPSTREAM_REVISION: ${{ steps.ver.outputs.upstream_revision }}
+        run: |
+          set -euo pipefail
+          mv dist/index.html management.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            git tag "${RELEASE_TAG}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${RELEASE_TAG}"
+          fi
+          commits="$(git log --oneline --no-merges "${UPSTREAM_REVISION}..${GITHUB_SHA}" || true)"
+          notes="$(printf 'Custom build of upstream main `%s`.\n\n**Custom commits**\n```\n%s\n```\n' "${UPSTREAM_REVISION}" "${commits}")"
+          gh release create "${RELEASE_TAG}" management.html \
+            --target "${GITHUB_SHA}" \
+            --title "${RELEASE_TAG}" \
+            --notes "${notes}" \
+            --latest

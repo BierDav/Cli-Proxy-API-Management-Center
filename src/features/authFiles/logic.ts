@@ -59,6 +59,7 @@ const matchesAuthFileSearchPrepared = (
   if (!needle) return true;
   return (
     matchesField(file.name, needle, wildcard) ||
+    matchesField(file.prefix, needle, wildcard) ||
     matchesField(file.type, needle, wildcard) ||
     matchesField(file.provider, needle, wildcard) ||
     matchesField(file.email, needle, wildcard) ||

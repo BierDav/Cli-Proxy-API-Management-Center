@@ -68,6 +68,8 @@ export interface AuthFileItem {
   email?: string;
   /** GCP / Vertex project ID, used when account email is absent. */
   projectId?: string;
+  /** Credential prefix (clients call `<prefix>/<model>`); shown as the account's name. */
+  prefix?: string;
   size?: number;
   authIndex?: string | number | null;
   /** Generic plugin quota capability advertised by CPA's auth-files API. */

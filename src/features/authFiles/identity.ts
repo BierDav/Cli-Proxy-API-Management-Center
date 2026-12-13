@@ -17,7 +17,7 @@
 
 import type { AuthFileItem } from '@/types';
 
-export type AuthFileIdentityKind = 'email' | 'projectId' | 'fileName';
+export type AuthFileIdentityKind = 'prefix' | 'email' | 'projectId' | 'fileName';
 
 export type AuthFileIdentity = {
   /** 卡片主行。无任何身份线索时为空串——不伪造占位符。 */
@@ -51,6 +51,15 @@ export const deriveAuthFileIdentity = (file: AuthFileItem): AuthFileIdentity => 
   const base = stripJsonExtension(fullName);
   const email = readIdentityText(file.email);
   const projectId = readIdentityText(file.projectId);
+  const prefix = readIdentityText(file.prefix);
+
+  // A credential prefix is the name the owner gave the account, so it leads;
+  // the account (or file name) moves to the secondary row.
+  if (prefix) {
+    const account = email || projectId || base;
+    const secondary = account && account.toLowerCase() !== prefix.toLowerCase() ? account : null;
+    return { primary: prefix, kind: 'prefix', secondary, fullName };
+  }
 
   const kind: AuthFileIdentityKind = email ? 'email' : projectId ? 'projectId' : 'fileName';
   const primary = email || projectId || base;

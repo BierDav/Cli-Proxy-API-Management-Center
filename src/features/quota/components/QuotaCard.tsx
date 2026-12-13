@@ -9,7 +9,7 @@ import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
 import type { ClaudeQuotaState, CodexQuotaState, ResolvedTheme } from '@/types';
-import { getQuotaDisplayName } from '@/utils/quota/identity';
+import { getQuotaAccountLabel, getQuotaDisplayName } from '@/utils/quota/identity';
 import {
   getAuthFileIcon,
   getThemeSurfaceIconBackground,
@@ -72,6 +72,7 @@ export function QuotaCard(props: QuotaCardProps) {
   const retainedClaudeUsage =
     entry.type === 'claude' && hasClaudeUsageData(quota as ClaudeQuotaState | undefined);
   const displayName = getQuotaDisplayName(file);
+  const accountLabel = getQuotaAccountLabel(file);
 
   // Capture the entrance delay only at mount, without a render-time ref read.
   const [mountEntranceDelayMs] = useState<number | null>(entranceDelayMs ?? null);
@@ -157,9 +158,20 @@ export function QuotaCard(props: QuotaCardProps) {
             <span className={styles.iconFallback}>{typeLabel.slice(0, 1).toUpperCase()}</span>
           </ProviderArtwork>
         </span>
-        <span className={styles.fileName} title={displayName}>
-          {displayName}
-        </span>
+        {accountLabel ? (
+          <span className={styles.nameStack}>
+            <span className={styles.fileName} title={displayName}>
+              {displayName}
+            </span>
+            <span className={styles.accountLabel} title={accountLabel}>
+              {accountLabel}
+            </span>
+          </span>
+        ) : (
+          <span className={styles.fileName} title={displayName}>
+            {displayName}
+          </span>
+        )}
         {glance !== undefined && (
           <button
             type="button"

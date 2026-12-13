@@ -85,6 +85,21 @@
   @include text-ellipsis;
 }
 
+/* A prefixed card keeps its account email on a second, quieter line. */
+.nameStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.accountLabel {
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  @include text-ellipsis;
+}
+
 /* ---------- Compact layout: glance card and its details toggle ---------- */
 
 .cardGlance {

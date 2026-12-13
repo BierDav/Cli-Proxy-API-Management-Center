@@ -23,6 +23,18 @@ export function getQuotaDisplayName(file: AuthFileItem): string {
   return identity ? `${name} · ${identity}` : name;
 }
 
+/**
+ * The account email shown under a prefixed card name, so a card named by its
+ * prefix still says which account it is. Devin and plugin cards already carry
+ * the email in their name.
+ */
+export function getQuotaAccountLabel(file: AuthFileItem): string | null {
+  const prefix = typeof file.prefix === 'string' ? file.prefix.trim() : '';
+  if (!prefix || isDevinFile(file) || isPluginQuotaFile(file)) return null;
+  const email = typeof file.email === 'string' ? file.email.trim() : '';
+  return email && email.toLowerCase() !== prefix.toLowerCase() ? email : null;
+}
+
 /** Resolve a cache identity back to the physical filename used by file mutations. */
 export function getQuotaCacheFileName(key: string): string {
   const separatorIndex = key.indexOf(QUOTA_IDENTITY_SEPARATOR);

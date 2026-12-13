@@ -3,7 +3,7 @@ import { deriveAuthFileIdentity } from '../src/features/authFiles/identity';
 import { matchesAuthFileSearch, sortAuthFiles } from '../src/features/authFiles/logic';
 import { normalizeAuthFilesResponse } from '../src/services/api/authFiles';
 import type { AuthFileItem, AuthFilesResponse } from '../src/types';
-import { getQuotaDisplayName } from '../src/utils/quota/identity';
+import { getQuotaAccountLabel, getQuotaDisplayName } from '../src/utils/quota/identity';
 
 const authFile = (overrides: Partial<AuthFileItem> = {}): AuthFileItem => ({
   name: 'codex-abc12345-user@example.com-team.json',
@@ -88,5 +88,30 @@ describe('credential prefix as the account name', () => {
         prefix: 'devin-team',
       })
     ).toBe('devin-team · demo@example.test');
+  });
+
+  test('shows the email under a prefixed quota card for every built-in provider', () => {
+    for (const type of ['codex', 'claude', 'antigravity']) {
+      expect(
+        getQuotaAccountLabel(authFile({ type, email: ' user@example.com ', prefix: 'david' }))
+      ).toBe('user@example.com');
+    }
+  });
+
+  test('adds no email line without a prefix, without an email, or when the name has it', () => {
+    expect(getQuotaAccountLabel(authFile({ email: 'user@example.com' }))).toBeNull();
+    expect(getQuotaAccountLabel(authFile({ prefix: 'codex-david' }))).toBeNull();
+    expect(
+      getQuotaAccountLabel(authFile({ prefix: 'user@example.com', email: 'User@example.com' }))
+    ).toBeNull();
+    expect(
+      getQuotaAccountLabel({
+        name: 'shared.json',
+        provider: 'devin',
+        authIndex: '42',
+        email: 'demo@example.test',
+        prefix: 'devin-team',
+      })
+    ).toBeNull();
   });
 });

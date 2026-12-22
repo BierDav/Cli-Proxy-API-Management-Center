@@ -4,26 +4,20 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { mcpGatewayApi, type McpGatewayConnectors } from '@/services/api/mcpGateway';
-import type { RunAction } from '../useMcpGateway';
+import type { McpGatewaySettings } from '@/services/api/mcpGateway';
 import styles from '../McpGatewayPage.module.scss';
 
 interface GatewaySettingsCardProps {
-  data: McpGatewayConnectors;
-  run: RunAction;
-  busy: string | null;
+  settings: McpGatewaySettings;
+  saving: boolean;
+  onSave: (settings: McpGatewaySettings) => void;
 }
 
-export function GatewaySettingsCard({ data, run, busy }: GatewaySettingsCardProps) {
+export function GatewaySettingsCard({ settings, saving, onSave }: GatewaySettingsCardProps) {
   const { t } = useTranslation();
   // Drafts reset whenever the saved values change (the parent keys this card by them).
-  const [enabled, setEnabled] = useState(data.enabled);
-  const [publicUrl, setPublicUrl] = useState(data.publicUrl);
-
-  const save = () =>
-    void run('gateway:save', () => mcpGatewayApi.patchConnector('hub', { enabled, publicUrl }), {
-      success: t('mcp_gateway.saved'),
-    });
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [publicUrl, setPublicUrl] = useState(settings.publicUrl);
 
   return (
     <Card
@@ -31,9 +25,9 @@ export function GatewaySettingsCard({ data, run, busy }: GatewaySettingsCardProp
         <span className={styles.cardTitle}>
           <span>{t('mcp_gateway.gateway.title')}</span>
           <span
-            className={`${styles.badge} ${data.enabled ? styles.badgeSuccess : styles.badgeWarning}`}
+            className={`${styles.badge} ${settings.enabled ? styles.badgeSuccess : styles.badgeWarning}`}
           >
-            {data.enabled ? t('mcp_gateway.gateway.serving') : t('mcp_gateway.gateway.off')}
+            {settings.enabled ? t('mcp_gateway.gateway.serving') : t('mcp_gateway.gateway.off')}
           </span>
         </span>
       }
@@ -42,21 +36,21 @@ export function GatewaySettingsCard({ data, run, busy }: GatewaySettingsCardProp
         <ToggleSwitch
           checked={enabled}
           onChange={setEnabled}
-          disabled={busy !== null}
+          disabled={saving}
           label={<Trans i18nKey="mcp_gateway.gateway.serve" components={{ code: <code /> }} />}
         />
       </div>
       <Input
         label={t('mcp_gateway.gateway.public_url')}
         hint={t('mcp_gateway.gateway.public_url_hint')}
-        placeholder="https://admin.example.com"
+        placeholder="https://proxy.example.com"
         value={publicUrl}
         onChange={(event) => setPublicUrl(event.target.value)}
         autoComplete="off"
         spellCheck={false}
       />
       <div className={styles.actions}>
-        <Button onClick={save} loading={busy === 'gateway:save'} disabled={busy !== null}>
+        <Button onClick={() => onSave({ enabled, publicUrl })} loading={saving} disabled={saving}>
           {t('mcp_gateway.save')}
         </Button>
       </div>

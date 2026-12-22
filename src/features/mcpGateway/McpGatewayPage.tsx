@@ -1,45 +1,19 @@
-import { useEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Collapsible } from '@/components/ui/Collapsible';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { useNotificationStore } from '@/stores';
-import { ConnectorControls, ConnectorSection } from './components/ConnectorSection';
+import { useAuthStore } from '@/stores';
 import { GatewaySettingsCard } from './components/GatewaySettingsCard';
-import { GoogleConnectorCard } from './components/GoogleConnectorCard';
-import { MailboxConnectorCard } from './components/MailboxConnectorCard';
-import { MatrixConnectorCard } from './components/MatrixConnectorCard';
-import { MoodleConnectorCard } from './components/MoodleConnectorCard';
-import { parseLinkedParam } from './logic';
+import { PluginAccountsCard } from './components/PluginAccountsCard';
+import { UpstreamsCard } from './components/UpstreamsCard';
 import { useMcpGateway } from './useMcpGateway';
 import styles from './McpGatewayPage.module.scss';
 
 export function McpGatewayPage() {
   const { t } = useTranslation();
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const showNotification = useNotificationStore((state) => state.showNotification);
-  const { data, loading, loadError, busy, lastResult, reload, run } = useMcpGateway();
-
-  // After an OAuth/SSO sign-in the backend redirects to #/mcp-gateway?linked=<kind>.
-  const linkedHandled = useRef(false);
-  useEffect(() => {
-    if (linkedHandled.current || !searchParams.has('linked')) return;
-    linkedHandled.current = true;
-    const kind = parseLinkedParam(searchParams.get('linked'));
-    if (kind) {
-      showNotification(
-        t('mcp_gateway.linked_notice', { name: t(`mcp_gateway.kinds.${kind}`) }),
-        'success'
-      );
-      void reload();
-    }
-    const next = new URLSearchParams(searchParams);
-    next.delete('linked');
-    setSearchParams(next, { replace: true, state: location.state });
-  }, [location.state, reload, searchParams, setSearchParams, showNotification, t]);
+  const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
+  const { settings, settingsError, status, saving, loadSettings, loadStatus, saveSettings } =
+    useMcpGateway();
 
   return (
     <div className={styles.container}>
@@ -48,65 +22,31 @@ export function McpGatewayPage() {
         <Trans i18nKey="mcp_gateway.subtitle" components={{ code: <code /> }} />
       </p>
 
-      {!data && loading && (
-        <div className={styles.loading}>
-          <LoadingSpinner size={28} />
-        </div>
-      )}
-
-      {!data && !loading && loadError && (
-        <Card>
-          <div className={styles.errorBox}>
-            <span>{t('mcp_gateway.load_failed_detail', { error: loadError })}</span>
-            <Button variant="secondary" size="sm" onClick={() => void reload()}>
-              {t('mcp_gateway.retry')}
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {data && (
-        <div className={styles.content}>
+      <div className={styles.content}>
+        {settings ? (
           <GatewaySettingsCard
-            key={`${data.enabled}|${data.publicUrl}`}
-            data={data}
-            run={run}
-            busy={busy}
+            key={`${settings.enabled}|${settings.publicUrl}`}
+            settings={settings}
+            saving={saving}
+            onSave={(next) => void saveSettings(next)}
           />
-          <GoogleConnectorCard
-            key={`google|${data.google.clientId}`}
-            google={data.google}
-            run={run}
-            busy={busy}
-          />
-          <MailboxConnectorCard mailbox={data.mailbox} run={run} busy={busy} />
-          <MatrixConnectorCard
-            key={`matrix|${data.matrix.url}|${data.matrix.homeserver}`}
-            matrix={data.matrix}
-            run={run}
-            busy={busy}
-          />
-          <MoodleConnectorCard moodle={data.moodle} run={run} busy={busy} />
-          <ConnectorSection
-            title={t('mcp_gateway.hub.title')}
-            description={t('mcp_gateway.hub.description')}
-            upstream={data.hub.upstream}
-            linked={data.hub.upstream.status !== null}
-          >
-            <ConnectorControls
-              kind="hub"
-              run={run}
-              busy={busy}
-              testLabel={t('mcp_gateway.hub.test')}
-            />
-          </ConnectorSection>
+        ) : settingsError ? (
           <Card>
-            <Collapsible label={t('mcp_gateway.last_result')}>
-              <pre className={styles.result}>{lastResult || '–'}</pre>
-            </Collapsible>
+            <div className={styles.errorBox}>
+              <span>{t('mcp_gateway.load_failed_detail', { error: settingsError })}</span>
+              <Button variant="secondary" size="sm" onClick={() => void loadSettings()}>
+                {t('mcp_gateway.retry')}
+              </Button>
+            </div>
           </Card>
-        </div>
-      )}
+        ) : (
+          <div className={styles.loading}>
+            <LoadingSpinner size={28} />
+          </div>
+        )}
+        <UpstreamsCard state={status} onRetry={() => void loadStatus()} />
+        <PluginAccountsCard supportsPlugin={supportsPlugin} />
+      </div>
     </div>
   );
 }

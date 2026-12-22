@@ -1,28 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { mcpGatewayApi, type McpGatewayConnectors } from '@/services/api/mcpGateway';
+import {
+  mcpGatewayApi,
+  type McpGatewaySettings,
+  type McpGatewayStatus,
+} from '@/services/api/mcpGateway';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { getErrorMessage } from '@/utils/helpers';
-import { formatResult } from './logic';
+import { isStatusUnsupported } from './logic';
 
-export interface RunOptions<T> {
-  /** Notification shown after success. */
-  success?: string | ((result: T) => string);
-  /** Shows the result in the "last result" panel. */
-  showResult?: boolean;
-  /** Reloads the connectors afterwards (default true). */
-  reload?: boolean;
-}
-
-export type RunAction = <T>(
-  id: string,
-  action: () => Promise<T>,
-  options?: RunOptions<T>
-) => Promise<T | undefined>;
+/** Status of the upstream list: loaded, not offered by this backend, or failed. */
+export type McpStatusState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; status: McpGatewayStatus }
+  | { kind: 'unsupported' }
+  | { kind: 'error'; message: string };
 
 /**
- * Connector state of the MCP gateway plus an action runner that reports errors
- * and refreshes the list, like the former standalone gateway page.
+ * Gateway settings and upstream status. Each loads on its own, so a backend
+ * without the status route still shows its settings.
  */
 export function useMcpGateway() {
   const { t } = useTranslation();
@@ -30,67 +26,78 @@ export function useMcpGateway() {
   const managementKey = useAuthStore((state) => state.managementKey);
   const showNotification = useNotificationStore((state) => state.showNotification);
 
-  const [data, setData] = useState<McpGatewayConnectors | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [lastResult, setLastResult] = useState('');
+  const [settings, setSettings] = useState<McpGatewaySettings | null>(null);
+  const [settingsError, setSettingsError] = useState('');
+  const [status, setStatus] = useState<McpStatusState>({ kind: 'loading' });
+  const [saving, setSaving] = useState(false);
 
   // Guards against responses that arrive after a newer load or a connection switch.
-  const loadSeq = useRef(0);
+  const settingsSeq = useRef(0);
+  const statusSeq = useRef(0);
   const connectionSeq = useRef(0);
 
-  const reload = useCallback(async () => {
-    const seq = ++loadSeq.current;
-    setLoading(true);
+  const loadSettings = useCallback(async () => {
+    const seq = ++settingsSeq.current;
+    setSettingsError('');
     try {
-      const next = await mcpGatewayApi.getConnectors(true);
-      if (seq !== loadSeq.current) return;
-      setData(next);
-      setLoadError('');
+      const next = await mcpGatewayApi.getSettings();
+      if (seq === settingsSeq.current) setSettings(next);
     } catch (err: unknown) {
-      if (seq !== loadSeq.current) return;
-      setLoadError(getErrorMessage(err, t('mcp_gateway.load_failed')));
-    } finally {
-      if (seq === loadSeq.current) setLoading(false);
+      if (seq !== settingsSeq.current) return;
+      setSettingsError(getErrorMessage(err, t('mcp_gateway.load_failed')));
+    }
+  }, [t]);
+
+  const loadStatus = useCallback(async () => {
+    const seq = ++statusSeq.current;
+    setStatus((current) => (current.kind === 'ready' ? current : { kind: 'loading' }));
+    try {
+      const next = await mcpGatewayApi.getStatus();
+      if (seq === statusSeq.current) setStatus({ kind: 'ready', status: next });
+    } catch (err: unknown) {
+      if (seq !== statusSeq.current) return;
+      setStatus(
+        isStatusUnsupported(err)
+          ? { kind: 'unsupported' }
+          : { kind: 'error', message: getErrorMessage(err, t('mcp_gateway.load_failed')) }
+      );
     }
   }, [t]);
 
   useEffect(() => {
     connectionSeq.current += 1;
-    setData(null);
-    void reload();
+    setSettings(null);
+    setStatus({ kind: 'loading' });
+    void loadSettings();
+    void loadStatus();
     return () => {
-      loadSeq.current += 1;
+      settingsSeq.current += 1;
+      statusSeq.current += 1;
       connectionSeq.current += 1;
     };
-  }, [apiBase, managementKey, reload]);
+  }, [apiBase, managementKey, loadSettings, loadStatus]);
 
-  const run: RunAction = useCallback(
-    async (id, action, options = {}) => {
+  const saveSettings = useCallback(
+    async (next: McpGatewaySettings) => {
       const connection = connectionSeq.current;
-      setBusy(id);
+      setSaving(true);
       try {
-        const result = await action();
-        if (connection !== connectionSeq.current) return undefined;
-        if (options.showResult) setLastResult(formatResult(result));
-        const success =
-          typeof options.success === 'function' ? options.success(result) : options.success;
-        if (success) showNotification(success, 'success');
-        if (options.reload !== false) await reload();
-        return result;
+        await mcpGatewayApi.saveSettings(next);
+        if (connection !== connectionSeq.current) return;
+        showNotification(t('mcp_gateway.saved'), 'success');
       } catch (err: unknown) {
-        if (connection !== connectionSeq.current) return undefined;
-        const message = getErrorMessage(err, t('mcp_gateway.action_failed'));
-        setLastResult(message);
-        showNotification(message, 'error');
-        return undefined;
+        if (connection !== connectionSeq.current) return;
+        showNotification(getErrorMessage(err, t('mcp_gateway.action_failed')), 'error');
       } finally {
-        if (connection === connectionSeq.current) setBusy(null);
+        if (connection === connectionSeq.current) {
+          setSaving(false);
+          // Reload either way: a failed save may have written the first field.
+          await Promise.all([loadSettings(), loadStatus()]);
+        }
       }
     },
-    [reload, showNotification, t]
+    [loadSettings, loadStatus, showNotification, t]
   );
 
-  return { data, loading, loadError, busy, lastResult, setLastResult, reload, run };
+  return { settings, settingsError, status, saving, loadSettings, loadStatus, saveSettings };
 }

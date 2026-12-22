@@ -136,7 +136,7 @@
       "off": "꺼짐",
       "serve": "<code>/mcp</code> 제공",
       "public_url": "공개 URL",
-      "public_url_hint": "업로드 URL에 사용되는 이 호스트의 외부 주소입니다. 비워 두면 요청의 주소를 사용합니다."
+      "public_url_hint": "업로드 URL에 사용되는 이 호스트의 외부 주소입니다. 비워 두면 이전 설정의 connectors.public-url을 사용하고, 없으면 요청의 주소를 사용합니다."
     },
     "upstreams": {
       "title": "업스트림",

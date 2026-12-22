@@ -136,7 +136,7 @@
       "off": "已關閉",
       "serve": "提供 <code>/mcp</code>",
       "public_url": "公開 URL",
-      "public_url_hint": "此主機的外部來源位址，用於上傳 URL。留空則使用請求的來源。"
+      "public_url_hint": "此主機的外部來源位址，用於上傳 URL。留空則使用舊設定中的 connectors.public-url；如果沒有，則使用請求的來源。"
     },
     "upstreams": {
       "title": "上游",

@@ -136,7 +136,7 @@
       "off": "Tắt",
       "serve": "Phục vụ <code>/mcp</code>",
       "public_url": "URL công khai",
-      "public_url_hint": "Địa chỉ bên ngoài của máy chủ này, dùng cho URL tải lên. Để trống để dùng địa chỉ của yêu cầu."
+      "public_url_hint": "Địa chỉ bên ngoài của máy chủ này, dùng cho URL tải lên. Để trống để dùng connectors.public-url của cấu hình cũ, nếu không có thì dùng địa chỉ của yêu cầu."
     },
     "upstreams": {
       "title": "Upstream",

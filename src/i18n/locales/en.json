@@ -136,7 +136,7 @@
       "off": "Off",
       "serve": "Serve <code>/mcp</code>",
       "public_url": "Public URL",
-      "public_url_hint": "The external origin of this host, used for upload URLs. Leave empty to use the origin of the request."
+      "public_url_hint": "The external origin of this host, used for upload URLs. Leave empty to use connectors.public-url from an older configuration, or else the origin of the request."
     },
     "upstreams": {
       "title": "Upstreams",

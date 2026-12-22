@@ -136,7 +136,7 @@
       "off": "已关闭",
       "serve": "提供 <code>/mcp</code>",
       "public_url": "公开 URL",
-      "public_url_hint": "此主机的外部来源地址，用于上传 URL。留空则使用请求的来源。"
+      "public_url_hint": "此主机的外部来源地址，用于上传 URL。留空则使用旧配置中的 connectors.public-url；如果没有，则使用请求的来源。"
     },
     "upstreams": {
       "title": "上游",

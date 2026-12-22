@@ -45,8 +45,6 @@ const notFound = (apiCode?: string) =>
 describe('MCP gateway API', () => {
   test('normalizes the status and marks plugin servers', () => {
     const status = normalizeMcpGatewayStatus(statusPayload);
-    expect(status.enabled).toBe(true);
-    expect(status.toolCacheTtl).toBe('5m0s');
     expect(status.upstreams.map((upstream) => upstream.name)).toEqual(['docs', 'mail', 'google']);
     expect(status.upstreams[0]).toMatchObject({
       transport: 'streamable-http',
@@ -74,8 +72,7 @@ describe('MCP gateway API', () => {
       if (url === '/config/mcp-gateway/enabled') return true;
       throw notFound('not_found');
     });
-    const put = spyOn(apiClient, 'put').mockResolvedValue({ status: 'ok' });
-    const del = spyOn(apiClient, 'delete').mockRejectedValue(notFound('not_found'));
+    const patch = spyOn(apiClient, 'patch').mockResolvedValue({ status: 'ok' });
     try {
       expect(await mcpGatewayApi.getSettings()).toEqual({ enabled: true, publicUrl: '' });
       expect(get.mock.calls.map((call) => call[0]).sort()).toEqual([
@@ -84,18 +81,14 @@ describe('MCP gateway API', () => {
       ]);
 
       await mcpGatewayApi.saveSettings({ enabled: false, publicUrl: ' https://p.example ' });
-      expect(put.mock.calls).toEqual([
-        ['/config/mcp-gateway/enabled', false],
-        ['/config/mcp-gateway/public-url', 'https://p.example'],
-      ]);
-
-      // Clearing the URL removes the field; an already absent field is fine.
       await mcpGatewayApi.saveSettings({ enabled: true, publicUrl: '  ' });
-      expect(del.mock.calls.map((call) => call[0])).toEqual(['/config/mcp-gateway/public-url']);
+      expect(patch.mock.calls).toEqual([
+        ['/config/mcp-gateway', { enabled: false, 'public-url': 'https://p.example' }],
+        ['/config/mcp-gateway', { enabled: true, 'public-url': '' }],
+      ]);
     } finally {
       get.mockRestore();
-      put.mockRestore();
-      del.mockRestore();
+      patch.mockRestore();
     }
   });
 

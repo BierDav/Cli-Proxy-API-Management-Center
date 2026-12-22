@@ -1,10 +1,10 @@
 /**
  * MCP gateway (`/mcp`) management.
  *
- * Settings are the `mcp-gateway` config section, read and written field by
- * field through the v8 config API, so the legacy `mcp-gateway.connectors`
- * section (which may still hold old account credentials) never reaches the
- * browser. The status is `GET /mcp-gateway/status`: every upstream the gateway
+ * Settings are two fields of the `mcp-gateway` config section. They are read
+ * one by one and written with one merging PATCH, so the legacy
+ * `mcp-gateway.connectors` section (which may still hold old account
+ * credentials) never reaches the browser and survives every save. The status is `GET /mcp-gateway/status`: every upstream the gateway
  * serves, including the MCP servers of plugins (transport `native`).
  * Accounts are no longer linked here; each integration's plugin links its own
  * accounts as host credentials. Everything is normalized here from `unknown`.
@@ -12,7 +12,7 @@
 
 import { isRecord } from '@/utils/helpers';
 import { apiClient } from './client';
-import { getConfigValue, guardConfigConnection, isMissingConfigValue } from './configValue';
+import { getConfigValue } from './configValue';
 
 const SECTION = '/config/mcp-gateway';
 const ENABLED_PATH = `${SECTION}/enabled`;
@@ -38,15 +38,10 @@ export interface McpUpstreamStatus {
   state: string;
   protocol: string;
   toolCount: number;
-  toolsFetchedAt: string;
-  lastConnectedAt: string;
   lastError: string;
-  lastErrorAt: string;
 }
 
 export interface McpGatewayStatus {
-  enabled: boolean;
-  toolCacheTtl: string;
   upstreams: McpUpstreamStatus[];
 }
 
@@ -66,18 +61,13 @@ export const normalizeMcpUpstreamStatus = (value: unknown): McpUpstreamStatus | 
     state: readString(value.state).toLowerCase() || 'unknown',
     protocol: readString(value.protocol),
     toolCount: readCount(value.tool_count),
-    toolsFetchedAt: readString(value.tools_fetched_at),
-    lastConnectedAt: readString(value.last_connected_at),
     lastError: readString(value.last_error),
-    lastErrorAt: readString(value.last_error_at),
   };
 };
 
 export const normalizeMcpGatewayStatus = (payload: unknown): McpGatewayStatus => {
   if (!isRecord(payload)) throw new TypeError('Invalid MCP gateway status response');
   return {
-    enabled: payload.enabled === true,
-    toolCacheTtl: readString(payload.tool_cache_ttl),
     upstreams: Array.isArray(payload.upstreams)
       ? payload.upstreams
           .map(normalizeMcpUpstreamStatus)
@@ -95,21 +85,12 @@ export const mcpGatewayApi = {
     return { enabled: enabled === true, publicUrl: readString(publicUrl) };
   },
 
-  /** Writes both fields; an empty public URL removes the field. Not atomic. */
+  /** Writes both fields at once; the backend keeps the section's other fields. */
   async saveSettings(settings: McpGatewaySettings): Promise<void> {
-    const assertConnection = guardConfigConnection();
-    await apiClient.put(ENABLED_PATH, settings.enabled);
-    assertConnection();
-    const publicUrl = settings.publicUrl.trim();
-    if (publicUrl) {
-      await apiClient.put(PUBLIC_URL_PATH, publicUrl);
-      return;
-    }
-    try {
-      await apiClient.delete(PUBLIC_URL_PATH);
-    } catch (error) {
-      if (!isMissingConfigValue(error)) throw error;
-    }
+    await apiClient.patch(SECTION, {
+      enabled: settings.enabled,
+      'public-url': settings.publicUrl.trim(),
+    });
   },
 
   async getStatus(): Promise<McpGatewayStatus> {

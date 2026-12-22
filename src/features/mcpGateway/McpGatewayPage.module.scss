@@ -37,30 +37,12 @@
   overflow-wrap: anywhere;
 }
 
-.fieldGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0 $spacing-md;
-  align-items: end;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: $spacing-sm;
   margin-top: $spacing-sm;
-}
-
-.actionsSpacer {
-  flex: 1 1 auto;
-}
-
-.account {
-  margin: $spacing-sm 0;
-  font-size: 14px;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 
 .muted {
@@ -77,12 +59,6 @@
   a {
     color: var(--primary-color);
   }
-}
-
-.section {
-  margin-top: $spacing-md;
-  padding-top: $spacing-md;
-  border-top: 1px solid var(--border-color);
 }
 
 .badge {
@@ -116,51 +92,10 @@
   background: var(--failure-badge-bg);
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-xs;
-
-  code {
-    font-size: 12px;
-    padding: 1px 6px;
-    border-radius: $radius-sm;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-  }
-}
-
 .lastError {
   margin: $spacing-sm 0 0;
   font-size: 13px;
   color: var(--error-color);
-  overflow-wrap: anywhere;
-}
-
-.upstreamDetails {
-  margin-top: $spacing-md;
-}
-
-.result {
-  margin: $spacing-sm 0 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  padding: $spacing-sm;
-  font-size: 12px;
-  max-height: 280px;
-  overflow: auto;
-}
-
-.resultHeader {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  margin-top: $spacing-md;
-  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -192,30 +127,11 @@
   }
 }
 
-.rowActions {
-  display: flex;
-  gap: $spacing-xs;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
 .checks {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-md;
   margin-bottom: $spacing-md;
-}
-
-.selectField {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xs;
-  margin-bottom: $spacing-md;
-
-  label {
-    font-weight: 600;
-    color: var(--text-primary);
-  }
 }
 
 .loading {

@@ -136,7 +136,7 @@
       "off": "Kapalı",
       "serve": "<code>/mcp</code> sun",
       "public_url": "Genel URL",
-      "public_url_hint": "Bu ana bilgisayarın yükleme URL'leri için kullanılan dış adresi. İsteğin kaynağını kullanmak için boş bırakın."
+      "public_url_hint": "Bu ana bilgisayarın yükleme URL'leri için kullanılan dış adresi. Boş bırakılırsa eski yapılandırmadaki connectors.public-url, o da yoksa isteğin kaynağı kullanılır."
     },
     "upstreams": {
       "title": "Upstream'ler",

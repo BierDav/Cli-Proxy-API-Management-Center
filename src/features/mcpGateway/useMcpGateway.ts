@@ -68,6 +68,7 @@ export function useMcpGateway() {
     connectionSeq.current += 1;
     setSettings(null);
     setStatus({ kind: 'loading' });
+    setSaving(false);
     void loadSettings();
     void loadStatus();
     return () => {
@@ -90,9 +91,9 @@ export function useMcpGateway() {
         showNotification(getErrorMessage(err, t('mcp_gateway.action_failed')), 'error');
       } finally {
         if (connection === connectionSeq.current) {
-          setSaving(false);
-          // Reload either way: a failed save may have written the first field.
+          // The form stays disabled until the reload, which resets its drafts.
           await Promise.all([loadSettings(), loadStatus()]);
+          if (connection === connectionSeq.current) setSaving(false);
         }
       }
     },

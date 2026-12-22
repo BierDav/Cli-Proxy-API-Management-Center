@@ -46,6 +46,7 @@ export function GatewaySettingsCard({ settings, saving, onSave }: GatewaySetting
         placeholder="https://proxy.example.com"
         value={publicUrl}
         onChange={(event) => setPublicUrl(event.target.value)}
+        disabled={saving}
         autoComplete="off"
         spellCheck={false}
       />
